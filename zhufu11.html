@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>林海祝您马年大吉!🐴</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+            background: linear-gradient(135deg, #d41828, #c89b40, #d41828);
+            background-size: 200% 200%;
+            animation: bgMove 10s ease infinite alternate;
+            height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+
+        @keyframes bgMove {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 100% 50%; }
+        }
+
+        .snow-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .blessing-card {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 24px;
+            padding: 40px 30px;
+            text-align: center;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            border: 2px solid #c89b40;
+            z-index: 10;
+            max-width: 90%;
+            min-width: 300px;
+        }
+
+        .dragon-icon {
+            font-size: 60px;
+            margin-bottom: 20px;
+            animation: dragonFloat 3s ease-in-out infinite;
+        }
+
+        @keyframes dragonFloat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .card-title {
+            font-size: 28px;
+            color: #d41828;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+
+        .card-blessing {
+            font-size: 18px;
+            color: #333;
+            line-height: 1.8;
+            margin-bottom: 30px;
+            min-height: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+        }
+
+        .change-btn, .music-btn {
+            background: #d41828;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 30px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .change-btn:hover, .music-btn:hover {
+            background: #b91623;
+            transform: scale(1.05);
+        }
+
+        .volume-control {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 10px;
+            font-size: 14px;
+            color: #666;
+        }
+
+        .volume-control input {
+            width: 100px;
+            accent-color: #d41828;
+        }
+
+        /* 新增：本地音频控件样式（隐藏但保留，兜底用） */
+        .local-audio {
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 20;
+            opacity: 0.5;
+            width: 200px;
+        }
+
+        .local-audio:hover {
+            opacity: 1;
+        }
+
+        .card-footer {
+            margin-top: 10px;
+            font-size: 14px;
+            color: #666;
+            opacity: 0.8;
+        }
+
+        @media (max-width: 480px) {
+            .dragon-icon { font-size: 50px; }
+            .card-title { font-size: 24px; }
+            .card-blessing { font-size: 16px; }
+            .change-btn, .music-btn {
+                padding: 10px 16px;
+                font-size: 14px;
+            }
+            .local-audio { width: 150px; }
+        }
+    </style>
+</head>
+<body>
+    <!-- 花瓣容器 -->
+    <div class="snow-container" id="snowContainer"></div>
+
+    <!-- 本地音频元素（核心修改） -->
+    <!-- 关键：src直接写本地MP3文件名，和HTML放同一文件夹 -->
+    <audio id="newYearMusic" loop preload="auto" class="local-audio" controls>
+        <source src="恭喜发财.mp3" type="audio/mpeg">
+        您的浏览器不支持音频播放
+    </audio>
+
+    <!-- 祝福卡片 -->
+    <div class="blessing-card">
+        <div class="dragon-icon">🐴</div>
+        <h2 class="card-title">林海祝您马年大吉啦!</h2>
+        <p class="card-blessing" id="blessingText">
+            马到成功，万事亨通<br>新春大吉，阖家欢乐
+        </p>
+        
+        <div class="btn-group">
+            <button class="change-btn" onclick="changeBlessing()">🎋 换一句祝福</button>
+            <button class="music-btn" id="musicBtn" onclick="toggleMusic()">🎵 播放音乐</button>
+        </div>
+
+        <div class="volume-control">
+            <span>🔊</span>
+            <input type="range" id="volumeSlider" min="0" max="1" step="0.1" value="0.8" oninput="adjustVolume()">
+        </div>
+
+        <p class="card-footer">愿你岁岁常欢愉，年年皆胜意</p>
+    </div>
+
+    <script>
+        // 全局音频对象
+        const audio = document.getElementById('newYearMusic');
+        let isMusicPlaying = false;
+
+        // 马年祝福语数组
+        const blessings = [
+            "马到成功，万事亨通<br>新春大吉，阖家欢乐",
+            "一马当先，财源广进<br>日子红红火火，生活甜甜蜜蜜",
+            "龙马精神，前程似锦<br>所求皆如愿，所行皆坦途",
+            "策马扬鞭，好运连连<br>三餐四季，温柔有趣",
+            "金马迎春，福气满门<br>平安喜乐，岁岁安澜",
+            "马年新气象，万事开门红<br>一路向前，光芒万丈",
+            "骏业崇隆，大展宏图<br>春风得意，步步高升"
+        ];
+
+        // 切换祝福语
+        function changeBlessing() {
+            const blessingEl = document.getElementById('blessingText');
+            let randomIndex;
+            do {
+                randomIndex = Math.floor(Math.random() * blessings.length);
+            } while (blessingEl.innerHTML === blessings[randomIndex]);
+            blessingEl.style.opacity = 0;
+            setTimeout(() => {
+                blessingEl.innerHTML = blessings[randomIndex];
+                blessingEl.style.opacity = 1;
+            }, 300);
+        }
+
+        // 花瓣飘落效果
+        function createSnow() {
+            const snowContainer = document.getElementById('snowContainer');
+            const snowCount = 80;
+            for (let i = 0; i < snowCount; i++) {
+                const snow = document.createElement('div');
+                const size = Math.random() * 8 + 2;
+                const left = Math.random() * 100;
+                const animationDuration = Math.random() * 10 + 10;
+                const delay = Math.random() * 10;
+                const colors = ['#d41828', '#c89b40', '#ffffff'];
+                const randomColor = colors[Math.floor(Math.random() * colors.length)];
+
+                snow.style.position = 'absolute';
+                snow.style.top = '-10px';
+                snow.style.left = left + '%';
+                snow.style.width = size + 'px';
+                snow.style.height = size + 'px';
+                snow.style.background = randomColor;
+                snow.style.borderRadius = '50% 0';
+                snow.style.opacity = Math.random() * 0.8 + 0.2;
+                snow.style.animation = `snowFall ${animationDuration}s linear ${delay}s infinite`;
+                snow.style.zIndex = '1';
+
+                const style = document.createElement('style');
+                style.innerHTML = `
+                    @keyframes snowFall {
+                        0% { transform: translateY(0) translateX(0) rotate(0deg); }
+                        100% { transform: translateY(100vh) translateX(${Math.random() * 50 - 25}px) rotate(360deg); opacity: 0; }
+                    }
+                `;
+                document.head.appendChild(style);
+                snowContainer.appendChild(snow);
+            }
+        }
+
+        // 本地音频播放/暂停（简化逻辑，适配本地文件）
+        function toggleMusic() {
+            const musicBtn = document.getElementById('musicBtn');
+            if (isMusicPlaying) {
+                audio.pause();
+                musicBtn.innerHTML = "🎵 播放音乐";
+            } else {
+                // 本地文件直接播放，无需复杂加载
+                audio.play().then(() => {
+                    musicBtn.innerHTML = "🎵 暂停音乐";
+                }).catch(err => {
+                    alert("请先点击页面底部的音频控件播放一次！");
+                });
+            }
+            isMusicPlaying = !isMusicPlaying;
+        }
+
+        // 音量调节（改用oninput实时生效）
+        function adjustVolume() {
+            const volume = document.getElementById('volumeSlider').value;
+            audio.volume = volume;
+        }
+
+        // 页面加载初始化
+        window.onload = function() {
+            createSnow();
+            // 初始化音量
+            audio.volume = document.getElementById('volumeSlider').value;
+        };
+    </script>
+</body>
+</html>
